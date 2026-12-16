@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Eram\Daynum\Formatter;
 
+use Eram\Daynum\DigitScript;
 use Eram\Daynum\Exception\MissingTimezoneException;
 
 /**
@@ -56,16 +57,18 @@ use Eram\Daynum\Exception\MissingTimezoneException;
  * next character, so `\Y` produces a literal `Y`. After the tokens are
  * substituted the result is digit-transliterated per `$ctx->digitScript`.
  *
- * Timezone-dependent tokens (`T U O P Z I c r`) wrap their output in null-byte
- * sentinels (`\x00...\x00`) so the digit transliteration pass preserves them
- * as-is — timezone offsets, Unix timestamps, and ISO/RFC strings are programmatic
- * output, not display text.
+ * Timezone-dependent tokens (`e T U O P p Z I c r`) bypass digit
+ * transliteration so timezone offsets, Unix timestamps, and ISO/RFC strings
+ * stay programmatic output rather than localized display text.
  */
 final class DateTokenFormatter
 {
     public static function format(string $pattern, FormatContext $ctx): string
     {
+        $script = DigitTransliterator::resolve($ctx->digitScript);
+        $transliterate = $script !== DigitScript::Latin;
         $out = '';
+        $buffer = '';
         $len = strlen($pattern);
 
         for ($i = 0; $i < $len; $i++) {
@@ -73,30 +76,42 @@ final class DateTokenFormatter
 
             if ($ch === '\\') {
                 if ($i + 1 < $len) {
-                    $out .= $pattern[$i + 1];
+                    $buffer .= $pattern[$i + 1];
                     $i++;
                 }
                 continue;
             }
 
-            $out .= self::substituteToken($ch, $ctx) ?? $ch;
+            $raw = self::substituteRawToken($ch, $ctx);
+            if ($raw !== null) {
+                if ($buffer !== '') {
+                    $out .= $transliterate ? DigitTransliterator::toScript($buffer, $script) : $buffer;
+                    $buffer = '';
+                }
+                $out .= $raw;
+                continue;
+            }
+
+            $buffer .= self::substituteToken($ch, $ctx) ?? $ch;
         }
 
-        if ($ctx->digitScript !== DigitTransliterator::LATN) {
-            $segments = explode("\x00", $out);
-            $result = '';
-            foreach ($segments as $idx => $segment) {
-                $result .= ($idx % 2 === 0)
-                    ? DigitTransliterator::toScript($segment, $ctx->digitScript)
-                    : $segment;
-            }
-            $out = $result;
-        } else {
-            // Strip null-byte sentinels (used by timezone tokens)
-            $out = str_replace("\x00", '', $out);
+        if ($buffer !== '') {
+            $out .= $transliterate ? DigitTransliterator::toScript($buffer, $script) : $buffer;
         }
 
         return $out;
+    }
+
+    /**
+     * Timezone-dependent tokens whose output must stay in Latin digits.
+     */
+    private static function substituteRawToken(string $token, FormatContext $ctx): ?string
+    {
+        return match ($token) {
+            'e' => $ctx->tzLabel ?? throw MissingTimezoneException::forToken('e'),
+            'T', 'U', 'O', 'P', 'p', 'Z', 'I', 'c', 'r' => self::requireTzRaw($ctx, $token),
+            default => null,
+        };
     }
 
     private static function substituteToken(string $token, FormatContext $ctx): ?string
@@ -104,9 +119,9 @@ final class DateTokenFormatter
         return match ($token) {
             'Y' => self::yearFull($ctx->year),
             'y' => self::twoDigitYear($ctx->year),
-            'm' => sprintf('%02d', $ctx->month),
+            'm' => self::pad2($ctx->month),
             'n' => (string) $ctx->month,
-            'd' => sprintf('%02d', $ctx->day),
+            'd' => self::pad2($ctx->day),
             'j' => (string) $ctx->day,
             'z' => (string) ($ctx->dayOfYear - 1),
             'D' => $ctx->locale->weekdayNameShort($ctx->dayOfWeek),
@@ -114,30 +129,18 @@ final class DateTokenFormatter
             'F' => $ctx->locale->monthName($ctx->calendarName, $ctx->month),
             'M' => $ctx->locale->monthNameShort($ctx->calendarName, $ctx->month),
             'G' => (string) $ctx->hour,
-            'H' => sprintf('%02d', $ctx->hour),
+            'H' => self::pad2($ctx->hour),
             // `?: 12` keeps midnight and noon as 12 (not 0).
             'g' => (string) ($ctx->hour % 12 ?: 12),
-            'h' => sprintf('%02d', $ctx->hour % 12 ?: 12),
-            'i' => sprintf('%02d', $ctx->minute),
-            's' => sprintf('%02d', $ctx->second),
+            'h' => self::pad2($ctx->hour % 12 ?: 12),
+            'i' => self::pad2($ctx->minute),
+            's' => self::pad2($ctx->second),
             'N' => (string) $ctx->dayOfWeekIso,
             'w' => (string) $ctx->dayOfWeek,
-            'W' => sprintf('%02d', $ctx->weekOfYear),
+            'W' => self::pad2($ctx->weekOfYear),
             'o' => self::yearFull($ctx->weekBasedYear),
             't' => (string) $ctx->daysInMonth,
             'L' => $ctx->isLeapYear ? '1' : '0',
-            'e' => $ctx->tzLabel !== null
-                ? "\x00" . $ctx->tzLabel . "\x00"
-                : throw MissingTimezoneException::forToken('e'),
-            'T' => self::requireTzRaw($ctx, 'T'),
-            'U' => self::requireTzRaw($ctx, 'U'),
-            'O' => self::requireTzRaw($ctx, 'O'),
-            'P' => self::requireTzRaw($ctx, 'P'),
-            'p' => self::requireTzRaw($ctx, 'p'),
-            'Z' => self::requireTzRaw($ctx, 'Z'),
-            'I' => self::requireTzRaw($ctx, 'I'),
-            'c' => self::requireTzRaw($ctx, 'c'),
-            'r' => self::requireTzRaw($ctx, 'r'),
             'a' => $ctx->locale->meridiem($ctx->hour >= 12, false),
             'A' => $ctx->locale->meridiem($ctx->hour >= 12, true),
             'S' => $ctx->locale->ordinalSuffix($ctx->day),
@@ -149,15 +152,19 @@ final class DateTokenFormatter
 
     /**
      * Require a DateTimeImmutable on the context and return the PHP format
-     * token's output wrapped in null-byte sentinels to protect it from digit
-     * transliteration.
+     * token's output verbatim.
      */
     private static function requireTzRaw(FormatContext $ctx, string $token): string
     {
         if ($ctx->tzLabel === null || $ctx->dateTimeImmutable === null) {
             throw MissingTimezoneException::forToken($token);
         }
-        return "\x00" . $ctx->dateTimeImmutable->format($token) . "\x00";
+        return $ctx->dateTimeImmutable->format($token);
+    }
+
+    private static function pad2(int $value): string
+    {
+        return $value < 10 ? '0' . $value : (string) $value;
     }
 
     /**
@@ -178,6 +185,6 @@ final class DateTokenFormatter
         if ($mod < 0) {
             $mod += 100;
         }
-        return sprintf('%02d', $mod);
+        return self::pad2($mod);
     }
 }

@@ -11,7 +11,7 @@ You need PHP 8.1+ and Composer. Production use needs no `ext-intl` and no other 
 Install the currently published beta explicitly:
 
 ```sh
-composer require eram/daynum:1.0.0-beta.4
+composer require eram/daynum:1.0.0-beta.5
 ```
 
 To accept future compatible beta releases, use `composer require 'eram/daynum:^1.0@beta'` and review the resolved version and changelog. Neither command installs unreleased branch changes. See [release status](overview.md#release-status).

@@ -17,11 +17,6 @@ use Eram\Daynum\Calendar\AbstractCalendarView;
  */
 final class HijriUmmAlQuraView extends AbstractCalendarView
 {
-    public function calendar(): Calendar
-    {
-        return HijriUmmAlQuraCalendar::instance();
-    }
-
     protected static function calendarInstance(): Calendar
     {
         return HijriUmmAlQuraCalendar::instance();

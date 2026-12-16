@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Eram\Daynum\Tests\Unit;
 
+use Eram\Daynum\DigitScript;
 use Eram\Daynum\Formatter\DigitTransliterator;
 use PHPUnit\Framework\TestCase;
 
@@ -57,5 +58,19 @@ final class DigitTransliteratorTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         DigitTransliterator::toScript('123', 'klingon');
+    }
+
+    public function testDigitScriptEnumAcceptedByAllMethods(): void
+    {
+        $this->assertSame('1405', DigitTransliterator::toScript('1405', DigitScript::Latin));
+        $this->assertSame('۱۴۰۵', DigitTransliterator::toScript('1405', DigitScript::Persian));
+        $this->assertSame('١٤٠٥', DigitTransliterator::toScript('1405', DigitScript::Arabic));
+
+        $this->assertTrue(DigitTransliterator::isSupported(DigitScript::Persian));
+        $this->assertTrue(DigitTransliterator::isSupported('arab'));
+        $this->assertFalse(DigitTransliterator::isSupported('bogus'));
+
+        $this->assertSame(DigitScript::Persian, DigitTransliterator::resolve(DigitScript::Persian));
+        $this->assertSame(DigitScript::Arabic, DigitTransliterator::resolve('arab'));
     }
 }

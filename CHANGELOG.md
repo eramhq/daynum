@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] — 2026-12-16
+
+### Added
+- `DigitScript` string-backed enum (`Latin = 'latn'`, `Persian = 'persian'`,
+  `Arabic = 'arab'`). `withDigits()`, `CalendarView::of()`, `FormatContext`,
+  and `DigitTransliterator::toScript()` / `isSupported()` / `resolve()` accept
+  both `DigitScript` and string tags.
+- `CalendarView` now extends `\Stringable`, declares `parseExact()`, and adds
+  `locale(): LocaleData`, `digitScript(): DigitScript`, and
+  `withDateTime(CivilDateTime $dateTime): static` so view locale/digit settings
+  carry cleanly across arithmetic. `withLocale()` and `of()` also accept
+  `LocaleData` instances directly.
+- Calendar-agnostic getters `hour()`, `minute()`, `second()`, and `weekDay()`
+  on `CivilDateTime`.
+- `LocaleRegistry::reset()` to clear custom/cached locales and restore only the
+  built-ins (useful in test teardown).
+- Extracted `Eram\Daynum\Parser\DateTokenParser` from `AbstractCalendarView`,
+  mirroring `DateTokenFormatter`.
+
+### Changed
+- `parseExact()` rejects conflicting 12-hour and 24-hour values (`Y-m-d H:h a`
+  with disagreeing hours) and rejects `H`/`G` hours that contradict an explicit
+  `a`/`A` meridiem (`09:30 pm` with `H:i a`).
+- `AbstractCalendarView::addMonths()` and `diffInMonths()` now run in O(1) for
+  fixed-12-month calendars (handling `PHP_INT_MAX` / `PHP_INT_MIN` without
+  overflow or looping) and stop early at `supportsYear()` boundaries for
+  variable-month calendars.
+- Performance improvements: lazy `daysInMonth` / `isLeapYear` evaluation in
+  views, `strpbrk` pre-check for timezone tokens in `format()`, sentinel-free
+  digit transliteration in `DateTokenFormatter`, cached meridiem markers and
+  bounded format-tokenization cache in `DateTokenParser`, single `$dt->format()`
+  call in `CivilDateTime::fromDateTime()`, and branchless 12-bit popcount in
+  `HijriUmmAlQuraCalendar`.
+- `AbstractCalendarView::calendar()` now delegates to `static::calendarInstance()`,
+  removing boilerplate from view subclasses.
+- Updated `.gitattributes` export-ignore entries to match `composer.json` and
+  aligned stale Jalali/CONTRIBUTING comments with the documentation.
+
+### Fixed
+- `DateTokenFormatter::format()` no longer uses `\x00` null-byte sentinels, so
+  format patterns containing literal null bytes are preserved without corrupting
+  digit transliteration.
+
 ## [1.0.0-beta.4] — 2026-10-08
 
 ### Docs

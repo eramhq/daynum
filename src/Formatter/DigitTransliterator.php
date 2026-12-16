@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Eram\Daynum\Formatter;
 
+use Eram\Daynum\DigitScript;
 use Eram\Daynum\Exception\InvalidArgumentException;
 
 /**
@@ -48,17 +49,13 @@ final class DigitTransliterator
      *
      * Non-digit characters, including non-ASCII letters, are left unchanged.
      */
-    public static function toScript(string $text, string $script): string
+    public static function toScript(string $text, DigitScript|string $script): string
     {
-        if ($script === self::LATN) {
+        $resolved = self::resolve($script);
+        if ($resolved === DigitScript::Latin) {
             return $text;
         }
-        if (!isset(self::TO_SCRIPT[$script])) {
-            throw new InvalidArgumentException(
-                "Unknown digit script '{$script}'. Expected one of: latn, persian, arab.",
-            );
-        }
-        return strtr($text, self::TO_SCRIPT[$script]);
+        return strtr($text, self::TO_SCRIPT[$resolved->value]);
     }
 
     /**
@@ -69,8 +66,23 @@ final class DigitTransliterator
         return strtr($text, self::TO_LATIN);
     }
 
-    public static function isSupported(string $script): bool
+    public static function isSupported(DigitScript|string $script): bool
     {
-        return $script === self::LATN || isset(self::TO_SCRIPT[$script]);
+        return $script instanceof DigitScript || DigitScript::tryFrom($script) !== null;
+    }
+
+    /**
+     * Normalize a script enum or tag string into a {@see DigitScript} enum.
+     *
+     * @throws InvalidArgumentException if the script tag is unknown
+     */
+    public static function resolve(DigitScript|string $script): DigitScript
+    {
+        if ($script instanceof DigitScript) {
+            return $script;
+        }
+        return DigitScript::tryFrom($script) ?? throw new InvalidArgumentException(
+            "Unknown digit script '{$script}'. Expected one of: latn, persian, arab.",
+        );
     }
 }

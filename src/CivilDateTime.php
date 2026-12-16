@@ -137,15 +137,17 @@ final class CivilDateTime implements JsonSerializable
      */
     public static function fromDateTime(DateTimeInterface $dt): self
     {
-        $year = (int) $dt->format('Y');
-        $month = (int) $dt->format('n');
-        $day = (int) $dt->format('j');
-        $hour = (int) $dt->format('G');
-        $minute = (int) $dt->format('i');
-        $second = (int) $dt->format('s');
-        $tzName = $dt->getTimezone()->getName();
+        $parts = explode(' ', $dt->format('Y n j G i s'));
 
-        return self::fromGregorian($year, $month, $day, $hour, $minute, $second, $tzName);
+        return self::fromGregorian(
+            (int) $parts[0],
+            (int) $parts[1],
+            (int) $parts[2],
+            (int) $parts[3],
+            (int) $parts[4],
+            (int) $parts[5],
+            $dt->getTimezone()->getName(),
+        );
     }
 
     /**
@@ -379,6 +381,34 @@ final class CivilDateTime implements JsonSerializable
         }
 
         return new self($data['jdn'], $secondsOfDay, $tzLabel);
+    }
+
+    // ─── Calendar-agnostic getters ───────────────────────────────────
+
+    public function hour(): int
+    {
+        return intdiv($this->secondsOfDay, 3600);
+    }
+
+    public function minute(): int
+    {
+        return intdiv($this->secondsOfDay % 3600, 60);
+    }
+
+    public function second(): int
+    {
+        return $this->secondsOfDay % 60;
+    }
+
+    /** Day of the week as an enum (calendar-agnostic; derived from JDN). */
+    public function weekDay(): WeekDay
+    {
+        // JDN 0 was a Monday (ISO 1).
+        $iso = $this->jdn % 7;
+        if ($iso < 0) {
+            $iso += 7;
+        }
+        return WeekDay::from($iso + 1);
     }
 
     // ─── Calendar views ──────────────────────────────────────────────

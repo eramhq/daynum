@@ -34,7 +34,7 @@ composer cs
 
 ## Release status and evidence
 
-These guides accompany prerelease `v1.0.0-beta.4`, dated 2026-10-08. The previous published release, `v1.0.0-beta.3` (2026-10-01), resolves to `aad2084cbc7f4f97db4509f04e82a29ce66b711e`; its annotated tag was checked through the GitHub API. The documentation review began at `ebb05a3`. The parsing guide identifies behavior first included in beta.4: repeated AM/PM/offset conflict rejection, ignored Arabic vowel marks, and C-locale-independent ASCII case folding. The guide examples were checked against this release source; beta.3-compatible examples were also checked against the previous tag.
+These guides accompany prerelease `v1.0.0-beta.5`, dated 2026-12-16. The previous published release, `v1.0.0-beta.4` (2026-10-08), resolves to `c3d2c2d3a686fe582fd70470f855364f89945227`. The guide examples were verified against this release source.
 
 Before releasing, update the status in both overviews, installation guides and root READMEs to match the intended published version. Move an “unreleased” label only when that behavior is included in the release being described. Review the changelog and run examples against that source. Do not edit old release claims just because a branch has changed.
 

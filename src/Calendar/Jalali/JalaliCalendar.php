@@ -10,44 +10,38 @@ use Eram\Daynum\Exception\InvalidDateException;
 use Eram\Daynum\Internal\Ymd;
 
 /**
- * Jalali (Shamsi / Solar Hijri) calendar using Ahmad Birashk's 33-year
- * arithmetic cycle.
+ * Jalali (Shamsi / Solar Hijri) calendar using the break-point algorithm
+ * popularized by Kazimierz Borkowski and ported from `jalaali-js`
+ * (https://github.com/jalaali/jalaali-js, MIT licensed) — the same basis
+ * used by `morilog/jalali` and `date-fns-jalali`.
  *
- * The core Birashk logic (`jalCal`) — the break-point table and the offsetting
- * math that determines the Gregorian date of Farvardin 1 of any Jalali year —
- * is a faithful port of the `jalaali-js` algorithm
- * (https://github.com/jalaali/jalaali-js), the basis for `morilog/jalali` and
- * `date-fns-jalali`. All three are MIT licensed. Choosing Birashk is a
- * deliberate ecosystem choice: it's the algorithm every migrating PHP/JS
- * developer already knows and tests against.
+ * ## Ecosystem compatibility vs. ICU divergence
  *
- * ## Birashk vs. ICU divergence
+ * ICU's `persian` calendar uses its own leap-year calculation and can vary
+ * across ICU releases, so it differs from `jalaali-js` at a handful of year
+ * boundaries over centuries. Within the fixture range 1700–2300 Gregorian
+ * (ICU 78.2), the two disagree on four contiguous JDN ranges where they
+ * assign a leap day to adjacent years:
  *
- * Birashk is NOT identical to ICU's `persian` calendar. ICU uses Borkowski's
- * arithmetic algorithm, which differs from Birashk at a handful of year
- * boundaries over centuries. Within the fixture range 1700–2300 Gregorian, the
- * two algorithms disagree on only four contiguous JDN ranges, each centered
- * on a Nowruz where the two assign the leap day to different years:
- *
- *   | Birashk says leap | ICU says leap | Gregorian window  | Daynum divergence |
- *   |-------------------|---------------|-------------------|-------------------|
- *   | (neither)         | 1078 AP       | 1700-01-01..03-19 |  79 days          |
- *   | 1176 AP           | 1177 AP       | 1797-03-21..1798  | 366 days          |
- *   | 1502 AP           | 1503 AP       | 2123-03-21..2124  | 366 days          |
- *   | 1601 AP           | 1602 AP       | 2222-03-21..2223  | 366 days          |
+ *   | Daynum leap  | ICU 78.2 leap | Gregorian window  | Daynum divergence |
+ *   |--------------|---------------|-------------------|-------------------|
+ *   | (neither)    | 1078 AP       | 1700-01-01..03-19 |  79 days          |
+ *   | 1176 AP      | 1177 AP       | 1797-03-21..1798  | 366 days          |
+ *   | 1502 AP      | 1503 AP       | 2123-03-21..2124  | 366 days          |
+ *   | 1601 AP      | 1602 AP       | 2222-03-21..2223  | 366 days          |
  *
  * Outside these four windows Daynum and ICU agree byte-for-byte. Within them,
  * Daynum is one day off ICU. The IcuConformanceTest allow-list documents the
  * exact JDN ranges; any disagreement outside those ranges is a regression.
  *
- * This divergence is inherent to the choice of algorithm, not a bug. Daynum
- * prioritizes compatibility with the dominant PHP/JS Jalali ecosystem
- * (morilog/jalali, jalaali-js, date-fns-jalali) over strict ICU conformance.
+ * Choosing this table prioritizes compatibility with the dominant PHP/JS
+ * Jalali ecosystem (`morilog/jalali`, `jalaali-js`, `date-fns-jalali`) over
+ * strict ICU conformance across every historical/far-future boundary.
  *
  * References:
- *   jalaali/jalaali-js — src/jalaali.js (`jalCal`, `toJalaali`, `toGregorian`)
+ *   jalaali/jalaali-js — index.js (`jalCal`, `toJalaali`, `toGregorian`)
  *   morilog/jalali     — src/CalendarUtils.php
- *   Ahmad Birashk, "A New Survey of the Persian Calendar" (1993)
+ *   Kazimierz M. Borkowski, "The Persian Calendar for 3000 Years" (1996)
  *   ICU PersianCalendar — http://source.icu-project.org/repos/icu/
  */
 final class JalaliCalendar implements Calendar

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Eram\Daynum\Tests\Unit;
 
+use Eram\Daynum\DigitScript;
 use Eram\Daynum\Exception\MissingTimezoneException;
 use Eram\Daynum\Formatter\DateTokenFormatter;
 use Eram\Daynum\Formatter\DigitTransliterator;
@@ -644,5 +645,20 @@ final class DateTokenFormatterTest extends TestCase
         $this->assertSame('۱۴۰۵ +03:30 ۱۹', DateTokenFormatter::format('Y e j', $ctx));
         $this->assertSame('۱۴۰۵ +0330 ۱۹', DateTokenFormatter::format('Y O j', $ctx));
         $this->assertSame('+0330 ۱ +03:30 ۱۹ +03:30 ۰۱', DateTokenFormatter::format('O n e j P m', $ctx));
+    }
+
+    public function testNullByteInPatternIsPreservedWithoutCorruptingTransliteration(): void
+    {
+        $latn = $this->sampleContext();
+        $this->assertSame("2026\x0004", DateTokenFormatter::format("Y\x00m", $latn));
+
+        $persian = $this->jalaliPersianContext(['tzLabel' => '+03:30']);
+        $this->assertSame("۱۴۰۵\x00۰۱ +03:30\x00۱۹", DateTokenFormatter::format("Y\x00m P\x00j", $persian));
+    }
+
+    public function testFormatContextAcceptsDigitScriptEnum(): void
+    {
+        $ctx = $this->jalaliPersianContext(['digitScript' => DigitScript::Arabic]);
+        $this->assertSame('١٤٠٥/٠١/١٩', DateTokenFormatter::format('Y/m/d', $ctx));
     }
 }

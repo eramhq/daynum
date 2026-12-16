@@ -15,11 +15,6 @@ use Eram\Daynum\Season;
  */
 final class JalaliView extends AbstractCalendarView
 {
-    public function calendar(): Calendar
-    {
-        return JalaliCalendar::instance();
-    }
-
     protected static function calendarInstance(): Calendar
     {
         return JalaliCalendar::instance();

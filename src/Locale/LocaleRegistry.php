@@ -93,6 +93,16 @@ final class LocaleRegistry
     }
 
     /**
+     * Clear all registered and cached locales, restoring only the built-ins.
+     *
+     * Useful in test teardown after calling {@see register()}.
+     */
+    public static function reset(): void
+    {
+        self::$locales = [];
+    }
+
+    /**
      * Normalized tags of every built-in and registered locale.
      *
      * @return list<string>

@@ -51,7 +51,7 @@ CI runs `composer cs` on PHP 8.1.
 
 ### Coverage and mutation testing
 
-CI prints a line-coverage summary on every push, and the `mutation` workflow runs [Infection](https://infection.github.io/) against the unit and edge-case suites. Infection needs PHP 8.3+ and a coverage driver (pcov or Xdebug), so it is not a Composer dependency; to run it locally, install the PHAR and run `infection --threads=max` from the repo root.
+CI prints a line-coverage summary on every push, and the `mutation` workflow runs [Infection](https://infection.github.io/) against all four suites on a sampled conformance/property budget. Infection needs PHP 8.3+ and a coverage driver (pcov or Xdebug), so it is not a Composer dependency; to run it locally, install the PHAR and run `infection --threads=max` from the repo root.
 
 ### Security
 
@@ -126,7 +126,7 @@ Post-v1, Daynum will ship Hebrew, Buddhist, Japanese, Indian, Coptic, and Ethiop
 
 2. **Write a stateless singleton**: `public static function instance(): self`.
 
-3. **Add the view**: `src/Calendar/<Name>/<Name>View.php` extends `AbstractCalendarView` and only overrides `calendar()`, `calendarInstance()`, and `defaultFormat()`.
+3. **Add the view**: `src/Calendar/<Name>/<Name>View.php` extends `AbstractCalendarView` and only overrides `calendarInstance()` and `defaultFormat()` (plus `hasFixedTwelveMonthYear()` if the calendar has variable-month years).
 
 4. **Wire it into `CivilDateTime`** with `fromX()`, `tryFromX()`, `isValidX()`, and an accessor method (`$dateTime->x(): XView`).
 

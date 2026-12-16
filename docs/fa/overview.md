@@ -8,7 +8,7 @@ Daynum یک کتابخانه تغییرناپذیر PHP برای تبدیل، ن
 
 ## وضعیت انتشار
 
-این راهنماها همراه نسخه [v1.0.0-beta.4](https://github.com/eramhq/daynum/releases/tag/v1.0.0-beta.4) به تاریخ ۸ اکتبر ۲۰۲۶ هستند. این نسخه آزمایشی است و هنوز نسخه پایدار 1.0 نیست. راهنماهای دوزبانه، بررسی سخت‌گیرانه‌تر AM/PM و اختلاف ساعت تکراری و بهبود تطبیق نام‌ها در این نسخه قرار دارند. [راهنمای parsing](parsing.md#تغییرات-parsing-در-beta4) رفتارهای اضافه‌شده در beta.4 را مشخص می‌کند؛ beta.3 این تغییرات را ندارد. [changelog نسخه](../../CHANGELOG.md#100-beta4--2026-10-08) را ببینید.
+این راهنماها همراه نسخه [v1.0.0-beta.5](https://github.com/eramhq/daynum/releases/tag/v1.0.0-beta.5) به تاریخ ۱۶ دسامبر ۲۰۲۶ هستند. این نسخه آزمایشی است و هنوز نسخه پایدار 1.0 نیست. در این نسخه enum `DigitScript`، تکمیل رابط `CalendarView` (`Stringable`، `parseExact()`، `locale()`، `digitScript()`، `withDateTime()`)، getterهای مستقل از تقویم روی `CivilDateTime`، متد `LocaleRegistry::reset()`، تفکیک `DateTokenParser`، محاسبه O(1) و امن ماه‌ها و بهبودهای کارایی و parsing قرار دارند. [changelog نسخه](../../CHANGELOG.md#100-beta5--2026-12-16) را ببینید.
 
 ## از کجا شروع کنیم
 
