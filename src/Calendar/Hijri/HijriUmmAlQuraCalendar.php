@@ -72,11 +72,10 @@ final class HijriUmmAlQuraCalendar implements Calendar
         $dim = ($bits & (1 << ($month - 1))) !== 0 ? 30 : 29;
         Ymd::validateDay('hijri-umalqura', $year, $month, $day, $dim);
 
-        // Sum month lengths for months 1..(month-1).
-        $offset = 0;
-        for ($m = 0; $m < $month - 1; $m++) {
-            $offset += 29 + (($bits >> $m) & 1);
-        }
+        // Sum month lengths for months 1..(month-1): 29 days per month plus
+        // one extra day for each 30-day month bit set below bit (month - 1).
+        $priorMonths = $month - 1;
+        $offset = 29 * $priorMonths + self::popcount12($bits & ((1 << $priorMonths) - 1));
 
         return Table::YEAR_STARTS[$year] + $offset + ($day - 1);
     }
@@ -147,11 +146,8 @@ final class HijriUmmAlQuraCalendar implements Calendar
             throw UmmAlQuraOutOfRangeException::forYear($year, $month, $day);
         }
         $bits = Table::MONTH_LENGTHS[$year];
-        $offset = 0;
-        for ($m = 0; $m < $month - 1; $m++) {
-            $offset += 29 + (($bits >> $m) & 1);
-        }
-        return $offset + $day;
+        $priorMonths = $month - 1;
+        return 29 * $priorMonths + self::popcount12($bits & ((1 << $priorMonths) - 1)) + $day;
     }
 
     public function monthsInYear(int $year): int
@@ -191,10 +187,16 @@ final class HijriUmmAlQuraCalendar implements Calendar
      */
     private static function yearLengthFromBits(int $bits): int
     {
-        $popcount = 0;
-        for ($m = 0; $m < 12; $m++) {
-            $popcount += ($bits >> $m) & 1;
-        }
-        return 348 + $popcount;
+        return 348 + self::popcount12($bits);
+    }
+
+    /**
+     * Branchless Hamming weight (popcount) of a 12-bit integer (0..0xFFF).
+     */
+    private static function popcount12(int $bits): int
+    {
+        $bits = ($bits & 0x555) + (($bits >> 1) & 0x555);
+        $bits = ($bits & 0x333) + (($bits >> 2) & 0x333);
+        return ($bits & 0xF) + (($bits >> 4) & 0xF) + ($bits >> 8);
     }
 }

@@ -18,6 +18,8 @@ The tables group related methods. Full declarations live in [CivilDateTime](../.
 | `fromTimestamp` | `int $timestamp, string $tzLabel = 'UTC'` → `CivilDateTime` |
 | `now`, `today`, `tomorrow`, `yesterday` | `?string $tzLabel = null` → `CivilDateTime`; null uses/stores PHP default |
 | `fromArray` | `array $data` → `CivilDateTime`; inverse of `jsonSerialize()` |
+| `hour`, `minute`, `second` | No arguments → `int` |
+| `weekDay` | No arguments → `WeekDay` |
 | `gregorian`, `jalali`, `hijri`, `hijriCivil` | No arguments → corresponding concrete view |
 | `jsonSerialize` | No arguments → array with `jdn`, `secondsOfDay`, `tzLabel` |
 | `toDateTimeImmutable`, `toTimestamp` | No arguments → `DateTimeImmutable` / `int` |
@@ -39,15 +41,15 @@ Concrete classes: `Calendar\Gregorian\GregorianView`, `Calendar\Jalali\JalaliVie
 
 | API | Arguments / result |
 |---|---|
-| static `of` | `CivilDateTime $dateTime, ?string $locale = null, string $digitScript = 'latn'` → same view type; null locale means en |
+| static `of` | `CivilDateTime $dateTime, LocaleData\|string\|null $locale = null, DigitScript\|string $digitScript = DigitScript::Latin` → same view type; null locale means en |
 | static `parseExact`, `tryParseExact` | `string $text, string $format, ?string $tzLabel = null, ?string $locale = null` → `CivilDateTime` / `?CivilDateTime` |
-| `dateTime`, `calendar` | No arguments → `CivilDateTime` / `Calendar` |
+| `dateTime`, `calendar`, `locale`, `digitScript` | No arguments → `CivilDateTime` / `Calendar` / `LocaleData` / `DigitScript` |
 | `year`, `month`, `day`, `hour`, `minute`, `second` | No arguments → `int` |
 | `dayOfWeek`, `dayOfWeekIso`, `dayOfYear`, `weekOfYear`, `weekBasedYear`, `daysInMonth`, `daysInYear`, `quarter` | No arguments → `int` |
 | `isLeapYear`, `isWeekend`, `isWeekday`, `isInSupportedRange` | No arguments → `bool` |
 | `weekDay` | No arguments → `WeekDay` |
 | `format`, `__toString` | `string $pattern` / no arguments → `string` |
-| `withLocale`, `withDigits` | `string $locale` / `string $script` → same view type |
+| `withLocale`, `withDigits`, `withDateTime` | `LocaleData\|string $locale` / `DigitScript\|string $script` / `CivilDateTime $dateTime` → same view type |
 | `toArray` | No arguments → named calendar components; see [serialization](serialization.md) |
 | `addDays`, `subDays`, `addMonths`, `subMonths`, `addYears`, `subYears` | Required integer amount → `CivilDateTime` |
 | `with` | Nullable integer `year`, `month`, `day`, `hour`, `minute`, `second`, each default null → `CivilDateTime` |
@@ -75,14 +77,14 @@ Use the factories for validated construction. Low-level reverse conversion does 
 
 ## Enums
 
-`WeekDay`: Monday=1, Tuesday=2, Wednesday=3, Thursday=4, Friday=5, Saturday=6, Sunday=7. `Season`: Spring=1, Summer=2, Autumn=3, Winter=4. Both are integer-backed enums.
+`WeekDay`: Monday=1, Tuesday=2, Wednesday=3, Thursday=4, Friday=5, Saturday=6, Sunday=7. `Season`: Spring=1, Summer=2, Autumn=3, Winter=4. Both are integer-backed enums. `DigitScript`: Latin=`'latn'`, Persian=`'persian'`, Arabic=`'arab'` (string-backed enum).
 
 ## LocaleRegistry and LocaleData
 
-Under `Eram\Daynum\Locale`, static `LocaleRegistry::get(string $tag): LocaleData`, `register(string $tag, LocaleData $locale): void`, `has(string $tag): bool`, `tags(): array` and `normalize(string $tag): string` manage process-wide locales. `normalize()` only normalizes text; `get()`/`register()` validate tags.
+Under `Eram\Daynum\Locale`, static `LocaleRegistry::get(string $tag): LocaleData`, `register(string $tag, LocaleData $locale): void`, `has(string $tag): bool`, `reset(): void`, `tags(): array` and `normalize(string $tag): string` manage process-wide locales. `normalize()` only normalizes text; `get()`/`register()` validate tags. `reset()` restores only the built-ins (useful in tests).
 
 `LocaleData` requires `tag()`, `monthName()`/`monthNameShort()` (family and month), `weekdayName()`/`weekdayNameShort()` (Sunday=0), `meridiem(bool $isPm, bool $uppercase)`, `ordinalSuffix(int $day)`, `firstDayOfWeek(): WeekDay`, `weekendDays(): array`, `relativeTime(int $value, string $unit, bool $future)`, `relativeTimeNow()` and `seasonName(Season $season)`. Name/phrase methods return strings. See the [interface](../../src/Locale/LocaleData.php) and [custom locale example](localization.md#custom-locales).
 
 ## DigitTransliterator
 
-`Eram\Daynum\Formatter\DigitTransliterator` has constants `LATN = 'latn'`, `PERSIAN = 'persian'`, `ARAB = 'arab'` and static `toLatin(string $text): string`, `toScript(string $text, string $script): string`, `isSupported(string $script): bool`. Non-digit characters remain unchanged. Both view `withDigits()` and `toScript()` reject an unrecognized script with Daynum’s `InvalidArgumentException`. `toScript()` maps ASCII digits only; call `toLatin()` first when converting between Persian and Arabic-Indic digits.
+`Eram\Daynum\Formatter\DigitTransliterator` has constants `LATN = 'latn'`, `PERSIAN = 'persian'`, `ARAB = 'arab'` and static `toLatin(string $text): string`, `toScript(string $text, DigitScript|string $script): string`, `isSupported(DigitScript|string $script): bool`, `resolve(DigitScript|string $script): DigitScript`. Non-digit characters remain unchanged. Both view `withDigits()` and `toScript()` reject an unrecognized script with Daynum’s `InvalidArgumentException`. `toScript()` maps ASCII digits only; call `toLatin()` first when converting between Persian and Arabic-Indic digits.

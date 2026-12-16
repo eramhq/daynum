@@ -5,10 +5,10 @@
 ## نصب
 
 ```sh
-composer require eram/daynum:1.0.0-beta.4
+composer require eram/daynum:1.0.0-beta.5
 ```
 
-این راهنماها همراه نسخه آزمایشی **v1.0.0-beta.4** به تاریخ ۸ اکتبر ۲۰۲۶ هستند. [وضعیت انتشار](docs/fa/overview.md#وضعیت-انتشار) و [changelog](CHANGELOG.md) را ببینید.
+این راهنماها همراه نسخه آزمایشی **v1.0.0-beta.5** به تاریخ ۱۶ دسامبر ۲۰۲۶ هستند. [وضعیت انتشار](docs/fa/overview.md#وضعیت-انتشار) و [changelog](CHANGELOG.md) را ببینید.
 
 ## شروع سریع
 

@@ -14,11 +14,6 @@ use Eram\Daynum\Calendar\AbstractCalendarView;
  */
 final class GregorianView extends AbstractCalendarView
 {
-    public function calendar(): Calendar
-    {
-        return GregorianCalendar::instance();
-    }
-
     protected static function calendarInstance(): Calendar
     {
         return GregorianCalendar::instance();

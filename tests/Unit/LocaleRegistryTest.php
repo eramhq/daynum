@@ -128,16 +128,13 @@ final class LocaleRegistryTest extends TestCase
     }
 
     /**
-     * Runs against an emptied registry (restored afterwards), since other
-     * tests leave their custom tags behind and `tags()` must be pinned
-     * exactly.
+     * Runs against a freshly reset registry, since other tests leave their
+     * custom tags behind and `tags()` must be pinned exactly.
      */
     public function testTagsAreSortedAndUnique(): void
     {
-        $locales = new \ReflectionProperty(LocaleRegistry::class, 'locales');
-        $saved = $locales->getValue();
+        LocaleRegistry::reset();
         try {
-            $locales->setValue(null, []);
             $builtInsOnly = LocaleRegistry::tags();
 
             // Resolving a built-in caches it under the same tag; it must not be listed twice.
@@ -149,7 +146,7 @@ final class LocaleRegistryTest extends TestCase
             LocaleRegistry::register('am', new EnglishLocale());
             $withCustom = LocaleRegistry::tags();
         } finally {
-            $locales->setValue(null, $saved);
+            LocaleRegistry::reset();
         }
 
         $builtIns = ['ar', 'en', 'fa', 'fa-af', 'ps', 'tr', 'ur'];
@@ -157,5 +154,22 @@ final class LocaleRegistryTest extends TestCase
         $this->assertSame($builtIns, $withCachedBuiltIns);
         $this->assertSame(['am', 'ar', 'en', 'fa', 'fa-af', 'ps', 'tr', 'ur', 'zu'], $withCustom);
         $this->assertFalse(LocaleRegistry::has('zu'));
+    }
+
+    public function testResetRestoresBuiltInsAndRemovesCustomTags(): void
+    {
+        $custom = new class extends EnglishLocale {
+            public function tag(): string
+            {
+                return 'xx';
+            }
+        };
+        LocaleRegistry::register('xx', $custom);
+        $this->assertTrue(LocaleRegistry::has('xx'));
+
+        LocaleRegistry::reset();
+
+        $this->assertFalse(LocaleRegistry::has('xx'));
+        $this->assertInstanceOf(EnglishLocale::class, LocaleRegistry::get('en'));
     }
 }

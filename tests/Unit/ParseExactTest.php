@@ -657,6 +657,15 @@ final class ParseExactTest extends TestCase
         yield 'second meridiem disagrees' => ['10:00 am pm', 'h:i a a', 'conflicting values for meridiem: AM and PM'];
         yield 'second meridiem disagrees, PM first' => ['10:00 PM am', 'h:i A a', 'conflicting values for meridiem: PM and AM'];
         yield 'second offset disagrees' => ['2024-01-15+03:30 +0400', 'Y-m-dP O', 'conflicting values for UTC offset: +03:30 and +04:00'];
+        yield '24h and 12h hours disagree' => [
+            '2026-04-08 09:03 pm', 'Y-m-d H:h a', 'conflicting values for hour: 9 and 15',
+        ];
+        yield '24h AM hour disagrees with PM meridiem' => [
+            '2026-04-08 09:30 pm', 'Y-m-d H:i a', 'conflicting values for hour and meridiem: hour 9 is AM, not PM',
+        ];
+        yield '24h PM hour disagrees with AM meridiem' => [
+            '2026-04-08 14:30 am', 'Y-m-d H:i a', 'conflicting values for hour and meridiem: hour 14 is PM, not AM',
+        ];
     }
 
     // ─── Accepted edge cases ────────────────────────────────────────
@@ -693,7 +702,19 @@ final class ParseExactTest extends TestCase
         yield 'O minute 59' => ['2024-01-15 +0559', 'Y-m-d O', [2024, 1, 15, 0, 0, 0], '+05:59'];
         yield 'P minute 59' => ['2024-01-15+00:59', 'Y-m-dP', [2024, 1, 15, 0, 0, 0], '+00:59'];
         yield 'repeated meridiem agrees' => ['2024-01-15 1:05 pm PM', 'Y-m-d g:i a A', [2024, 1, 15, 13, 5, 0]];
+        yield '24h and 12h hours agree' => ['2026-04-08 15:03 pm', 'Y-m-d H:h a', [2026, 4, 8, 15, 0, 0]];
+        yield '24h AM hour agrees with AM meridiem' => ['2026-04-08 09:30 am', 'Y-m-d H:i a', [2026, 4, 8, 9, 30, 0]];
+        yield '24h PM hour agrees with PM meridiem' => ['2026-04-08 14:30 pm', 'Y-m-d H:i a', [2026, 4, 8, 14, 30, 0]];
         yield 'c and O agree' => ['2024-01-15T10:20:30+03:30 +0330', 'c O', [2024, 1, 15, 10, 20, 30], '+03:30'];
         yield 'Z and +0000 agree' => ['2024-01-15Z +0000', 'Y-m-dP O', [2024, 1, 15, 0, 0, 0], '+00:00'];
+    }
+
+    public function testManyDistinctFormatsEvictCacheCleanly(): void
+    {
+        for ($i = 0; $i < 70; $i++) {
+            $sep = sprintf('-%02d-', $i);
+            $dt = GregorianView::parseExact("2026{$sep}04{$sep}08", "Y{$sep}m{$sep}d");
+            $this->assertSame([2026, 4, 8], [$dt->gregorian()->year(), $dt->gregorian()->month(), $dt->gregorian()->day()]);
+        }
     }
 }

@@ -28,6 +28,8 @@
                 "\\$cache = self::\\$nameCache \\?\\?= new \\\\WeakMap\\(\\);",
                 // Recomputes the same constant UAQ range bound.
                 "self::\\$(minJdn|maxJdn) \\?\\?= .*",
+                // Recomputes the same date components or leap flag from the same JDN.
+                "return \\$this->(ymdCache|isLeapYearCache) \\?\\?= .*",
             ],
         },
         "Coalesce": {
@@ -39,7 +41,9 @@
         "DecrementInteger": {
             "ignoreSourceCodeByRegex": [
                 // Placeholder for an absent token; the formatter never reads it.
-                "\\$(dayOfYear|weekOfYear|weekBasedYear)\\s+= str_contains\\(.*\\) \\? \\$this->\\w+\\(\\) : 0;",
+                "\\$(daysInMonth|dayOfYear|weekOfYear|weekBasedYear)\\s+= str_contains\\(.*\\) \\? \\$this->\\w+\\(\\) : 0;",
+                // Format cache eviction threshold only affects memory, not output.
+                "if \\(count\\(self::\\$formatCache\\) >= 64\\) \\{",
                 // jalCal(): always overwritten on the first loop pass.
                 "\\$jump = 0;",
                 // jalCal(): leap is only ever compared with 0 and 1.
@@ -60,6 +64,8 @@
                 "\\$byte >= 0xC0 => 2,",
                 // addMonths(0) is a no-op on either branch.
                 "if \\(\\$months >= 0\\) \\{",
+                // Format cache eviction threshold only affects memory, not output.
+                "if \\(count\\(self::\\$formatCache\\) >= 64\\) \\{",
                 // Equal years give a total of 0, and -0 === 0.
                 "return \\$toYear >= \\$fromYear \\? \\$total : -\\$total;",
             ],
@@ -69,7 +75,9 @@
                 // weekBasedYear() only validates the year; Jan 2 or Feb 1 works as well as Jan 1.
                 "\\$calendar->toJdn\\(\\$thursdayYear, 1, 1\\);",
                 // Placeholder for an absent token; the formatter never reads it.
-                "\\$(dayOfYear|weekOfYear|weekBasedYear)\\s+= str_contains\\(.*\\) \\? \\$this->\\w+\\(\\) : 0;",
+                "\\$(daysInMonth|dayOfYear|weekOfYear|weekBasedYear)\\s+= str_contains\\(.*\\) \\? \\$this->\\w+\\(\\) : 0;",
+                // Format cache eviction threshold only affects memory, not output.
+                "if \\(count\\(self::\\$formatCache\\) >= 64\\) \\{",
                 // jalCal(): always overwritten on the first loop pass.
                 "\\$jump = 0;",
                 // jalCal(): leap is only ever compared with 0 and 1.
@@ -100,8 +108,8 @@
         },
         "LogicalAnd": {
             "ignoreSourceCodeByRegex": [
-                // dayOfYear() never throws, so computing it for an escaped \z changes nothing.
-                "\\$dayOfYear\\s+= str_contains\\(\\$pattern, 'z'\\) .*",
+                // daysInMonth / isLeapYear / dayOfYear never throw on a valid view, so computing them for an escaped token changes nothing.
+                "\\$(daysInMonth|isLeapYear|dayOfYear)\\s+= str_contains\\(\\$pattern, '[tLz]'\\) .*",
             ],
         },
         "MatchArmRemoval": {
@@ -112,8 +120,9 @@
         },
         "ReturnRemoval": {
             "ignoreSourceCodeByRegex": [
-                // components(): recomputing from the same JDN gives the same array.
-                "return \\$this->cache;",
+                // Cache hit only avoids recomputing the same value.
+                "return \\$this->daysInMonthCache;",
+                "return self::\\$formatCache\\[\\$format\\];",
                 // jalCal(): recomputing gives the identical result.
                 "return \\$this->jalCalCache\\[\\$jy\\];",
             ],

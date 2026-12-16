@@ -5,10 +5,10 @@ Immutable multi-calendar dates for PHP 8.1+: Gregorian, Jalali, Hijri Umm al-Qur
 ## Install
 
 ```sh
-composer require eram/daynum:1.0.0-beta.4
+composer require eram/daynum:1.0.0-beta.5
 ```
 
-These guides accompany **v1.0.0-beta.4**, a prerelease dated October 8, 2026. See [release status](docs/en/overview.md#release-status) and the [changelog](CHANGELOG.md).
+These guides accompany **v1.0.0-beta.5**, a prerelease dated December 16, 2026. See [release status](docs/en/overview.md#release-status) and the [changelog](CHANGELOG.md).
 
 ## Quick start
 

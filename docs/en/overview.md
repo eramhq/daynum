@@ -8,7 +8,7 @@ Daynum is an immutable PHP library for converting, displaying and calculating ci
 
 ## Release status
 
-These guides accompany [v1.0.0-beta.4](https://github.com/eramhq/daynum/releases/tag/v1.0.0-beta.4), dated October 8, 2026. It is a prerelease, not a stable 1.0 release. This version includes the bilingual guides, stricter repeated AM/PM and offset parsing, and improved name normalization. The [parsing guide](parsing.md#parsing-changes-in-beta4) identifies behavior added in beta.4; beta.3 does not include those changes. See the [release changelog](../../CHANGELOG.md#100-beta4--2026-10-08).
+These guides accompany [v1.0.0-beta.5](https://github.com/eramhq/daynum/releases/tag/v1.0.0-beta.5), dated December 16, 2026. It is a prerelease, not a stable 1.0 release. This version adds the `DigitScript` enum, `CalendarView` completeness (`Stringable`, `parseExact()`, `locale()`, `digitScript()`, `withDateTime()`), calendar-agnostic `CivilDateTime` getters, `LocaleRegistry::reset()`, `DateTokenParser` extraction, O(1) bounded month arithmetic, and parser/formatter performance and edge-case fixes. See the [release changelog](../../CHANGELOG.md#100-beta5--2026-12-16).
 
 ## Choose a task
 

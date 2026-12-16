@@ -1531,4 +1531,29 @@ final class CivilDateTimeTest extends TestCase
         $fromInt = $i->gregorian()->endOfWeek(7);
         $this->assertSame($fromInt->jdn, $fromEnum->jdn);
     }
+
+    // ─── Calendar-agnostic getters ──────────────────────────────────
+
+    public function testHourMinuteSecondGetters(): void
+    {
+        $i = CivilDateTime::fromGregorian(2026, 4, 8, 14, 30, 45);
+        $this->assertSame(14, $i->hour());
+        $this->assertSame(30, $i->minute());
+        $this->assertSame(45, $i->second());
+
+        $midnight = CivilDateTime::fromGregorian(2026, 4, 8, 0, 0, 0);
+        $this->assertSame(0, $midnight->hour());
+        $this->assertSame(0, $midnight->minute());
+        $this->assertSame(0, $midnight->second());
+    }
+
+    public function testWeekDayGetterIncludingNegativeJdn(): void
+    {
+        // 2026-04-08 is a Wednesday
+        $this->assertSame(WeekDay::Wednesday, CivilDateTime::fromGregorian(2026, 4, 8)->weekDay());
+        // JDN 0 was Monday; JDN -1 was Sunday; JDN -2 was Saturday
+        $this->assertSame(WeekDay::Monday, (new CivilDateTime(0))->weekDay());
+        $this->assertSame(WeekDay::Sunday, (new CivilDateTime(-1))->weekDay());
+        $this->assertSame(WeekDay::Saturday, (new CivilDateTime(-2))->weekDay());
+    }
 }
